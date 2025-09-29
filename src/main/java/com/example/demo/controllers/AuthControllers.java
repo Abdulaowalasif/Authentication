@@ -1,8 +1,9 @@
- package com.example.demo.controllers;
+package com.example.demo.controllers;
 
 import com.example.demo.entity.UserEntity;
 import com.example.demo.repositories.UserRepo;
 import com.example.demo.util.JwtUtil;
+import com.example.demo.util.TokenBlacklistService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -21,12 +22,14 @@ public class AuthControllers {
     private final JwtUtil util;
     private final PasswordEncoder encoder;
     private final AuthenticationManager manager;
+    private final TokenBlacklistService tokenBlacklistService;
 
-    public AuthControllers(UserRepo repo, JwtUtil util, PasswordEncoder encoder, AuthenticationManager manager) {
+    public AuthControllers(UserRepo repo, JwtUtil util, PasswordEncoder encoder, AuthenticationManager manager, TokenBlacklistService tokenBlacklistService) {
         this.repo = repo;
         this.util = util;
         this.encoder = encoder;
         this.manager = manager;
+        this.tokenBlacklistService = tokenBlacklistService;
     }
 
     @PostMapping("/register")
@@ -56,4 +59,14 @@ public class AuthControllers {
 
         return new ResponseEntity<>(Map.of("access", token), HttpStatus.OK);
     }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Map<String, String>> logoutUser(@RequestHeader("Authorization") String authHeader) {
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            String token = authHeader.substring(7);
+            tokenBlacklistService.blacklistToken(token);
+        }
+        return ResponseEntity.ok(Map.of("message", "Logged out successfully"));
+    }
+
 }
